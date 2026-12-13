@@ -107,7 +107,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
     <h3 id="kt">مفتاح Gemini</h3>
     <p>خذي مفتاح مجاني من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ← Create API key، والصقيه هنا. يُحفظ بمتصفحج فقط.</p>
     <label>API Key<input type="password" id="key" placeholder="AIza..." autocomplete="off"></label>
-    <details><summary>إعدادات متقدمة</summary><div class="row" style="margin-top:10px"><label>موديل النص<input id="tmodel" value="gemini-2.5-flash"></label><label>موديل الصور<input id="imodel" value="gemini-2.5-flash-image"></label></div></details>
+    <details><summary>إعدادات متقدمة</summary><div class="row" style="margin-top:10px"><label>موديل النص<input id="tmodel" value="gemini-3.5-flash-lite"></label><label>موديل الصور<input id="imodel" value="gemini-3.1-flash-image"></label></div></details>
     <div class="acts"><button class="btn" id="keysave" type="button">حفظ</button><button class="btn ghost" id="keyclose" type="button">إغلاق</button></div>
   </div>
 </div>
@@ -136,7 +136,10 @@ async function planSlides(topic,n){
 القواعد: الصفحة الأولى layout=cover والأخيرة cta (احفظ/تابع)، صفحة التعريف grid. العربي فصيح صحيح الإملاء. image_prompt بالانكليزي: مشهد واقعي سينمائي مرتبط بالموضوع (عمال نفط، مصافي، معدات سلامة...)، ولا يحتوي أي نص.`;
   const j=await gem($('tmodel').value.trim(),{contents:[{parts:[{text:sys}]}],generationConfig:{responseMimeType:'application/json'}});
   const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
-  return JSON.parse(txt).slides.slice(0,n);
+  let t=txt.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();let v=JSON.parse(t);
+  let arr=Array.isArray(v)?v:(v.slides||v.carousel||Object.values(v).find(Array.isArray)||[]);
+  if(!arr.length)throw new Error('Gemini ما رجّع صفحات، جربي مرة ثانية');
+  return arr.slice(0,n).map((x,k)=>({layout:x.layout||(k===0?'cover':k===arr.length-1?'cta':'full'),big:x.big||'HSE',title:x.title||'',body:x.body||'',items:x.items||[],image_prompt:x.image_prompt||x.imagePrompt||x.prompt||'oil and gas field workers in safety gear'}));
 }
 async function genImage(prompt,layout){
   const space=layout==='cover'?'Leave empty dark sky/space in the upper half and the bottom third for giant text.':layout==='grid'?'Wide establishing shot, calm areas for an overlaid table.':'Leave clean dark empty space in the bottom third for text.';
